@@ -11,7 +11,7 @@
 	<key>ALTServerID</key>
 	<string>1F7D5B55-79CE-4546-A029-D4DDC4AF3B6D</string>
 	<key>ALTVersion</key>
-	<string>2.3.3</string>
+	<string>2.3.12</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDocumentTypes</key>
@@ -195,16 +195,6 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>AltStore PAL</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>altstore-pal</string>
-			</array>
-		</dict>
-		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
-			<key>CFBundleURLName</key>
 			<string>AltStore Backup</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
@@ -236,8 +226,6 @@
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
-	<key>MKSellsDigitalGoods</key>
-	<true/>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_altserver._tcp</string>
