@@ -1,0 +1,68 @@
+name: AltStore Classic iOS build
+
+on:
+  push:
+    branches: [classic-custom]
+  pull_request:
+    branches: [marketplace]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Show Xcode and resolve packages
+        run: |
+          xcodebuild -version
+          xcodebuild -resolvePackageDependencies -workspace AltStore.xcworkspace -scheme AltStore
+
+      - name: Build iOS Simulator
+        run: |
+          xcodebuild \
+            -workspace AltStore.xcworkspace \
+            -scheme AltStore \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Archive unsigned iOS app
+        run: |
+          xcodebuild \
+            -workspace AltStore.xcworkspace \
+            -scheme AltStore \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/AltStore.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            archive
+
+      - name: Package and validate unsigned IPA
+        run: |
+          APP="$RUNNER_TEMP/AltStore.xcarchive/Products/Applications/AltStore.app"
+          test -d "$APP"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" | grep -Fx 'io.github.atmobiledt.AltStore'
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          ditto "$APP" "$RUNNER_TEMP/ipa/Payload/AltStore.app"
+          (cd "$RUNNER_TEMP/ipa" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/AltStore-Classic-unsigned.ipa" Payload)
+          unzip -t AltStore-Classic-unsigned.ipa
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: AltStore-Classic-unsigned-IPA
+          path: AltStore-Classic-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
