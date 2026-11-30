@@ -13,6 +13,8 @@ import Intents
 import IntentsUI
 
 import AltStoreCore
+import AltSign
+import Security
 
 extension SettingsViewController
 {
@@ -341,6 +343,9 @@ private extension SettingsViewController
             if isHeader
             {
                 settingsHeaderFooterView.primaryLabel.text = NSLocalizedString("TECHY THINGS", comment: "")
+                settingsHeaderFooterView.button.setTitle("EXPORT SIGNING CERTIFICATE", for: .normal)
+                settingsHeaderFooterView.button.addTarget(self, action: #selector(exportSigningCertificate(_:)), for: .primaryActionTriggered)
+                settingsHeaderFooterView.button.isHidden = false
             }
             else
             {
@@ -1009,4 +1014,89 @@ extension SettingsViewController: INUIAddVoiceShortcutViewControllerDelegate
         
         controller.dismiss(animated: true, completion: nil)
     }
+    
+    @objc func exportSigningCertificate(_ sender: UIButton)
+    {
+        guard
+            let p12Data = Keychain.shared.signingCertificate,
+            let certificate = ALTCertificate(p12Data: p12Data, password: nil)
+        else
+        {
+            let alert = UIAlertController(title: "No Signing Certificate", message: "Sign in to AltStore first so a signing certificate is available.", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            self.present(alert, animated: true)
+            return
+        }
+
+        var randomBytes = [UInt8](repeating: 0, count: 24)
+        guard SecRandomCopyBytes(kSecRandomDefault, randomBytes.count, &randomBytes) == errSecSuccess else
+        {
+            let alert = UIAlertController(title: "Export Failed", message: "A secure one-time password could not be generated.", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            self.present(alert, animated: true)
+            return
+        }
+        let password = randomBytes.map { String(format: "%02x", $0) }.joined()
+        guard let encryptedData = certificate.encryptedP12Data(withPassword: password) else
+        {
+            let alert = UIAlertController(title: "Export Failed", message: "AltStore could not encrypt the signing identity.", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            self.present(alert, animated: true)
+            return
+        }
+
+        let fileName = "AltStore-Signing-Certificate.p12"
+        let temporaryURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "-" + fileName)
+        do
+        {
+            try encryptedData.write(to: temporaryURL, options: [.atomic, .completeFileProtection])
+
+            var sharedHandoffAvailable = false
+            if let sharedDirectory = FileManager.default.altstoreSharedDirectory
+            {
+                let handoffDirectory = sharedDirectory.appendingPathComponent("ATFileManagerHandoff", isDirectory: true)
+                try FileManager.default.createDirectory(at: handoffDirectory, withIntermediateDirectories: true)
+                let sharedP12URL = handoffDirectory.appendingPathComponent(fileName)
+                try encryptedData.write(to: sharedP12URL, options: [.atomic, .completeFileProtection])
+
+                let manifest: [String: Any] = [
+                    "version": 1,
+                    "fileName": fileName,
+                    "password": password,
+                    "createdAt": Date()
+                ]
+                let manifestData = try PropertyListSerialization.data(fromPropertyList: manifest, format: .binary, options: 0)
+                try manifestData.write(to: handoffDirectory.appendingPathComponent("handoff.plist"), options: [.atomic, .completeFileProtection])
+                sharedHandoffAvailable = true
+            }
+
+            let message = sharedHandoffAvailable
+                ? "The encrypted certificate is ready in the shared App Group. Open ATFileManager; it will detect the handoff and ask you to confirm the import. One-time password (manual fallback): \\(password)"
+                : "The shared App Group is not available. Share the encrypted .p12 to ATFileManager manually and enter this one-time password: \\(password)"
+            let alert = UIAlertController(title: "Export Signing Certificate", message: message, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "Copy Password", style: .default) { _ in UIPasteboard.general.string = password })
+            alert.addAction(UIAlertAction(title: "Share .p12", style: .default) { _ in
+                let activity = UIActivityViewController(activityItems: [temporaryURL], applicationActivities: nil)
+                activity.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: temporaryURL) }
+                if let popover = activity.popoverPresentationController
+                {
+                    popover.sourceView = sender
+                    popover.sourceRect = sender.bounds
+                }
+                self.present(activity, animated: true)
+            })
+            alert.addAction(UIAlertAction(title: "Done", style: .cancel) { _ in
+                // The shared handoff remains available until ATFileManager imports it.
+            })
+            self.present(alert, animated: true)
+        }
+        catch
+        {
+            try? FileManager.default.removeItem(at: temporaryURL)
+            let alert = UIAlertController(title: "Export Failed", message: error.localizedDescription, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            self.present(alert, animated: true)
+        }
+    }
+
 }
