@@ -55,7 +55,7 @@ public extension Bundle
 public extension Bundle
 {
     #if MARKETPLACE
-    static var baseAltStoreAppGroupID = "group.io.altstore.AltStore"
+    static var baseAltStoreAppGroupID = "group.com.atmobiledt.ATFileManager"
     #else
     static var baseAltStoreAppGroupID = "group.com.rileytestut.AltStore"
     #endif
