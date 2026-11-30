@@ -2788,14 +2788,12 @@
 				BFD247682284B9A500981D42 /* Resources */,
 				BF088D2B2501A087008082D9 /* Embed Frameworks */,
 				BF98917B250AABF4002ACF50 /* Embed Foundation Extensions */,
-				D5BD17D82B6474FF00BAE633 /* Embed ExtensionKit Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				BF66EE842501AE50007EE018 /* PBXTargetDependency */,
 				BF989176250AABF4002ACF50 /* PBXTargetDependency */,
-				D5BD17D62B6474FF00BAE633 /* PBXTargetDependency */,
 			);
 			name = AltStore;
 			packageProductDependencies = (
