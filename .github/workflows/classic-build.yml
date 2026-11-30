@@ -22,12 +22,12 @@ jobs:
       - name: Show Xcode and resolve packages
         run: |
           xcodebuild -version
-          xcodebuild -resolvePackageDependencies -project AltStore.xcodeproj -scheme AltStore
+          xcodebuild -resolvePackageDependencies -workspace AltStore.xcworkspace -scheme AltStore
 
       - name: Build iOS Simulator
         run: |
           xcodebuild \
-            -project AltStore.xcodeproj \
+            -workspace AltStore.xcworkspace \
             -scheme AltStore \
             -configuration Release \
             -sdk iphonesimulator \
@@ -39,7 +39,7 @@ jobs:
       - name: Archive unsigned iOS app
         run: |
           xcodebuild \
-            -project AltStore.xcodeproj \
+            -workspace AltStore.xcworkspace \
             -scheme AltStore \
             -configuration Release \
             -sdk iphoneos \
